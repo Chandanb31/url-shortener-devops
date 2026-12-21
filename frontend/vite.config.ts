@@ -7,6 +7,11 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
-    proxy: { "/api": api, "/s": api, "/health": api, "/ready": api },
+    proxy: {
+      "/api": api,
+      "^/s/.*": api, // only short links like /s/abc123 (not /src)
+      "/health": api,
+      "/ready": api,
+    },
   },
 });
