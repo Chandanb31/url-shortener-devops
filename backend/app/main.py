@@ -50,8 +50,13 @@ def short_url(request: Request, code: str) -> str:
 def to_out(request: Request, link: Link) -> LinkOut:
     return LinkOut(
         code=link.code, short_url=short_url(request, link.code), target_url=link.target_url,
-        clicks=link.clicks, created_at=link.created_at,
+        clicks=link.clicks, created_at=as_utc(link.created_at),
     )
+
+
+def as_utc(dt: datetime) -> datetime:
+    """SQLite returns datetimes without a timezone; they are stored in UTC, so label them as UTC."""
+    return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt
 
 
 # ----------------------------------------------------------------- probes ---
