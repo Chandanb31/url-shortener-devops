@@ -1,0 +1,20 @@
+# secrets
+.env
+*.pem
+infra/terraform/terraform.tfvars
+
+# terraform state and plugins
+infra/terraform/.terraform/
+*.tfstate
+*.tfstate.*
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.db
+
+# node
+frontend/node_modules/
+frontend/dist/

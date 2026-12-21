@@ -1,0 +1,74 @@
+# Example credentials for a local cluster (minikube). Use a real secret store in production.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: db-credentials
+  namespace: linkops
+type: Opaque
+stringData:
+  POSTGRES_USER: linkops
+  POSTGRES_PASSWORD: linkops-local
+  POSTGRES_DB: linkops
+  DATABASE_URL: postgresql://linkops:linkops-local@db:5432/linkops
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: db-data
+  namespace: linkops
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db
+  namespace: linkops
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: { app: db }
+  template:
+    metadata:
+      labels: { app: db }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+          envFrom:
+            - secretRef: { name: db-credentials }
+          env:
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U $POSTGRES_USER"]
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 512Mi }
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: db-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: db
+  namespace: linkops
+spec:
+  selector: { app: db }
+  ports:
+    - port: 5432
+      targetPort: 5432

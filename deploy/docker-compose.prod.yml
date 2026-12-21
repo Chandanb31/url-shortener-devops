@@ -1,0 +1,34 @@
+# Production stack on the EC2 server (used by the CD workflow).
+# Images come from Amazon ECR; IMAGE_TAG is the git commit SHA, so every deploy is traceable and easy to roll back.
+services:
+  db:
+    image: postgres:16-alpine
+    env_file: .env          # POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB, created once on the server
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  backend:
+    image: ${BACKEND_IMAGE}:${IMAGE_TAG:-latest}
+    env_file: .env          # also holds DATABASE_URL
+    environment:
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    image: ${FRONTEND_IMAGE}:${IMAGE_TAG:-latest}
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  pgdata:
